@@ -1,0 +1,598 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ========== الإعدادات ==========
+model Setting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@index([key])
+}
+
+// ========== المدراء ==========
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+}
+
+model Admin {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         AdminRole @default(ADMIN)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  auditLogs       AuditLog[]
+  activationCodes ActivationCode[]
+  paymentRecords  PaymentRecord[]
+  sessions        AdminSession[]
+
+  @@index([email])
+}
+
+// ========== الطلاب ==========
+model Student {
+  id           String   @id @default(uuid())
+  fullName     String
+  phone        String   @unique
+  parentPhone  String
+  passwordHash String
+  stageId      Int?
+  gradeId      Int?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  stage           Stage?            @relation(fields: [stageId], references: [id])
+  grade           Grade?            @relation(fields: [gradeId], references: [id])
+  bookings        Booking[]
+  subscriptions   Subscription[]
+  activationCodes ActivationCode[]
+  bookmarks       StudentBookmark[]
+  sessions        StudentSession[]
+  waitingList     WaitingList[]
+
+  @@index([phone])
+  @@index([parentPhone])
+  @@index([fullName])
+  @@index([stageId, gradeId])
+}
+
+// ========== المراحل ==========
+model Stage {
+  id       Int     @id @default(autoincrement())
+  name     String
+  slug     String  @unique
+  order    Int     @default(0)
+  isActive Boolean @default(true)
+
+  grades   Grade[]
+  students Student[]
+
+  @@index([slug])
+  @@index([order])
+}
+
+// ========== الصفوف ==========
+model Grade {
+  id       Int     @id @default(autoincrement())
+  name     String
+  slug     String  @unique
+  order    Int     @default(0)
+  stageId  Int
+  isActive Boolean @default(true)
+
+  stage    Stage          @relation(fields: [stageId], references: [id])
+  subjects GradeSubject[]
+  students Student[]
+  courses  Course[]
+  books    Book[]
+
+  @@index([slug])
+  @@index([stageId, order])
+}
+
+// ========== المواد ==========
+model Subject {
+  id       Int     @id @default(autoincrement())
+  name     String
+  slug     String  @unique
+  isActive Boolean @default(true)
+
+  grades  GradeSubject[]
+  courses Course[]
+  books   Book[]
+
+  @@index([slug])
+}
+
+// ربط المواد بالصفوف
+model GradeSubject {
+  id        Int @id @default(autoincrement())
+  gradeId   Int
+  subjectId Int
+
+  grade           Grade            @relation(fields: [gradeId], references: [id])
+  subject         Subject          @relation(fields: [subjectId], references: [id])
+  teacherSubjects TeacherSubject[]
+
+  @@unique([gradeId, subjectId])
+  @@index([gradeId])
+  @@index([subjectId])
+}
+
+// ========== المدرسون ==========
+model Teacher {
+  id             String   @id @default(uuid())
+  name           String
+  phone          String?
+  email          String?
+  passwordHash   String?
+  bio            String?
+  qualifications String?
+  city           String?
+  photoUrl       String?
+  isApproved     Boolean  @default(false)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  subjects TeacherSubject[]
+  courses  Course[]
+
+  @@index([name])
+  @@index([city])
+  @@index([isApproved, isActive])
+}
+
+model TeacherSubject {
+  id             Int    @id @default(autoincrement())
+  teacherId      String
+  gradeSubjectId Int
+
+  teacher      Teacher      @relation(fields: [teacherId], references: [id])
+  gradeSubject GradeSubject @relation(fields: [gradeSubjectId], references: [id])
+
+  @@unique([teacherId, gradeSubjectId])
+}
+
+// ========== طرق التدريس ==========
+enum TeachingMethod {
+  INDIVIDUAL_ONSITE
+  GROUP_ONSITE
+  INDIVIDUAL_ONLINE
+  GROUP_ONLINE
+}
+
+// ========== الكورسات ==========
+model Course {
+  id                     String         @id @default(uuid())
+  title                  String
+  description            String?
+  imageUrl               String?
+  subjectId              Int
+  gradeId                Int
+  teacherId              String
+  teachingMethod         TeachingMethod
+  totalSessions          Int            @default(1)
+  sessionDurationMinutes Int            @default(60)
+  isActive               Boolean        @default(true)
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  subject Subject       @relation(fields: [subjectId], references: [id])
+  grade   Grade         @relation(fields: [gradeId], references: [id])
+  teacher Teacher       @relation(fields: [teacherId], references: [id])
+  groups  CourseGroup[]
+  books   Book[]        @relation("CourseBooks")
+
+  @@index([subjectId, gradeId])
+  @@index([teacherId])
+  @@index([teachingMethod])
+  @@index([isActive])
+}
+
+// ========== المجموعات ==========
+enum GroupStatus {
+  WAITING_ENROLLMENT
+  CONFIRMED
+  FULL
+  POSTPONED
+  CANCELLED
+  FINISHED
+}
+
+enum PriceType {
+  PER_STUDENT
+  PER_GROUP
+}
+
+enum PricePer {
+  PER_SESSION
+  PER_COURSE
+}
+
+model CourseGroup {
+  id            String      @id @default(uuid())
+  courseId      String
+  name          String
+  minStudents   Int         @default(1)
+  maxStudents   Int         @default(1)
+  priceAmount   Decimal     @db.Decimal(12, 2)
+  priceType     PriceType   @default(PER_STUDENT)
+  pricePer      PricePer    @default(PER_COURSE)
+  status        GroupStatus @default(WAITING_ENROLLMENT)
+  enrolledCount Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  course        Course         @relation(fields: [courseId], references: [id])
+  sessions      Session[]
+  bookings      Booking[]
+  subscriptions Subscription[]
+  waitingList   WaitingList[]
+
+  @@index([courseId])
+  @@index([status])
+}
+
+// ========== الحصص ==========
+enum SessionStatus {
+  SCHEDULED
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+model Session {
+  id            String        @id @default(uuid())
+  courseGroupId String
+  sessionNumber Int
+  date          DateTime      @db.Date
+  startTime     String // HH:mm format
+  endTime       String // HH:mm format
+  status        SessionStatus @default(SCHEDULED)
+  meetingToken  String?
+  onlineRoomId  String?
+  createdAt     DateTime      @default(now())
+
+  courseGroup CourseGroup      @relation(fields: [courseGroupId], references: [id])
+  location    SessionLocation?
+
+  @@unique([courseGroupId, sessionNumber])
+  @@index([courseGroupId, date])
+  @@index([date, status])
+}
+
+// ========== الأماكن ==========
+model Location {
+  id        Int     @id @default(autoincrement())
+  state     String
+  city      String
+  area      String
+  venueName String
+  address   String
+  mapLat    Float?
+  mapLng    Float?
+  isActive  Boolean @default(true)
+
+  sessions SessionLocation[]
+
+  @@index([city])
+  @@index([state, city])
+}
+
+model SessionLocation {
+  id         Int    @id @default(autoincrement())
+  sessionId  String @unique
+  locationId Int
+
+  session  Session  @relation(fields: [sessionId], references: [id])
+  location Location @relation(fields: [locationId], references: [id])
+}
+
+// ========== الحجوزات ==========
+enum BookingStatus {
+  PENDING_CONTACT
+  PENDING_CONFIRMATION
+  CONFIRMED
+  CANCELLED
+  WAITLISTED
+}
+
+model Booking {
+  id                 String        @id @default(uuid())
+  studentId          String
+  courseGroupId      String
+  status             BookingStatus @default(PENDING_CONTACT)
+  bookingDate        DateTime      @default(now())
+  confirmedAt        DateTime?
+  cancelledAt        DateTime?
+  cancellationReason String?
+  expiresAt          DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  student         Student          @relation(fields: [studentId], references: [id])
+  courseGroup     CourseGroup      @relation(fields: [courseGroupId], references: [id])
+  payments        PaymentRecord[]
+  activationCodes ActivationCode[]
+  subscription    Subscription?
+
+  @@unique([studentId, courseGroupId])
+  @@index([studentId])
+  @@index([courseGroupId])
+  @@index([status])
+  @@index([bookingDate])
+}
+
+// ========== سجل الدفع ==========
+model PaymentRecord {
+  id         String   @id @default(uuid())
+  bookingId  String
+  amount     Decimal  @db.Decimal(12, 2)
+  currency   String   @default("SDG")
+  method     String
+  reference  String?
+  notes      String?
+  recordedBy String
+  recordedAt DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  admin   Admin   @relation(fields: [recordedBy], references: [id])
+
+  @@index([bookingId])
+}
+
+// ========== رموز التفعيل ==========
+enum CodeStatus {
+  ACTIVE
+  USED
+  EXPIRED
+  CANCELLED
+}
+
+model ActivationCode {
+  id             String     @id @default(uuid())
+  codeHash       String     @unique
+  studentId      String
+  bookingId      String
+  status         CodeStatus @default(ACTIVE)
+  expiresAt      DateTime
+  usedAt         DateTime?
+  subscriptionId String?    @unique
+  createdAt      DateTime   @default(now())
+  createdBy      String
+
+  student      Student       @relation(fields: [studentId], references: [id])
+  booking      Booking       @relation(fields: [bookingId], references: [id])
+  admin        Admin         @relation(fields: [createdBy], references: [id])
+  subscription Subscription? @relation("CodeSubscription")
+
+  @@index([codeHash])
+  @@index([studentId])
+  @@index([bookingId])
+  @@index([status, expiresAt])
+}
+
+// ========== الاشتراكات ==========
+enum SubscriptionStatus {
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+}
+
+model Subscription {
+  id               String             @id @default(uuid())
+  studentId        String
+  courseGroupId    String
+  bookingId        String             @unique
+  activationCodeId String?            @unique
+  status           SubscriptionStatus @default(ACTIVE)
+  startDate        DateTime           @default(now())
+  endDate          DateTime
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  student        Student         @relation(fields: [studentId], references: [id])
+  courseGroup    CourseGroup     @relation(fields: [courseGroupId], references: [id])
+  booking        Booking         @relation(fields: [bookingId], references: [id])
+  activationCode ActivationCode? @relation("CodeSubscription", fields: [activationCodeId], references: [id])
+
+  @@index([studentId])
+  @@index([courseGroupId])
+  @@index([status])
+  @@index([endDate])
+}
+
+// ========== الكتب ==========
+enum AccessLevel {
+  PUBLIC
+  REGISTERED
+  SUBSCRIBER
+}
+
+enum BookStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Book {
+  id            String      @id @default(uuid())
+  title         String
+  description   String?
+  coverUrl      String?
+  subjectId     Int
+  gradeId       Int
+  year          String?
+  edition       String?
+  fileType      String      @default("pdf")
+  fileSize      Int         @default(0)
+  filePath      String
+  accessLevel   AccessLevel @default(PUBLIC)
+  courseId      String?
+  allowDownload Boolean     @default(true)
+  status        BookStatus  @default(DRAFT)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  subject   Subject           @relation(fields: [subjectId], references: [id])
+  grade     Grade             @relation(fields: [gradeId], references: [id])
+  course    Course?           @relation("CourseBooks", fields: [courseId], references: [id])
+  bookmarks StudentBookmark[]
+
+  @@index([subjectId, gradeId])
+  @@index([status])
+  @@index([accessLevel])
+  @@index([title])
+}
+
+model StudentBookmark {
+  id        Int      @id @default(autoincrement())
+  studentId String
+  bookId    String
+  createdAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id])
+  book    Book    @relation(fields: [bookId], references: [id])
+
+  @@unique([studentId, bookId])
+}
+
+// ========== طلبات انضمام المدرسين ==========
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model TeacherApplication {
+  id         String            @id @default(uuid())
+  name       String
+  phone      String
+  email      String?
+  subject    String
+  stage      String
+  city       String
+  message    String?
+  status     ApplicationStatus @default(PENDING)
+  reviewedBy String?
+  reviewedAt DateTime?
+  createdAt  DateTime          @default(now())
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ========== الإعلانات ==========
+enum TargetAudience {
+  ALL
+  STUDENTS
+  TEACHERS
+}
+
+model Announcement {
+  id             String         @id @default(uuid())
+  title          String
+  content        String
+  targetAudience TargetAudience @default(ALL)
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([isActive, targetAudience])
+}
+
+// ========== سجل التدقيق ==========
+model AuditLog {
+  id        String   @id @default(uuid())
+  adminId   String?
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  admin Admin? @relation(fields: [adminId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([adminId, createdAt])
+  @@index([createdAt])
+}
+
+// ========== محاولات الدخول ==========
+model LoginAttempt {
+  id        String   @id @default(uuid())
+  phone     String?
+  email     String?
+  success   Boolean
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([phone, createdAt])
+  @@index([email, createdAt])
+  @@index([ipAddress, createdAt])
+}
+
+// ========== جلسات الطالب ==========
+model StudentSession {
+  id           String   @id @default(uuid())
+  studentId    String
+  tokenHash    String   @unique
+  deviceInfo   String?
+  ipAddress    String?
+  isActive     Boolean  @default(true)
+  lastActivity DateTime @default(now())
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  student Student @relation(fields: [studentId], references: [id])
+
+  @@index([studentId, isActive])
+  @@index([tokenHash])
+  @@index([expiresAt])
+}
+
+model AdminSession {
+  id        String   @id @default(uuid())
+  adminId   String
+  tokenHash String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  admin Admin @relation(fields: [adminId], references: [id])
+
+  @@index([adminId, isActive])
+  @@index([expiresAt])
+}
+
+// ========== قائمة الانتظار ==========
+model WaitingList {
+  id            Int      @id @default(autoincrement())
+  studentId     String
+  courseGroupId String
+  position      Int
+  createdAt     DateTime @default(now())
+
+  student     Student     @relation(fields: [studentId], references: [id])
+  courseGroup CourseGroup @relation(fields: [courseGroupId], references: [id])
+
+  @@unique([studentId, courseGroupId])
+  @@index([courseGroupId, position])
+}

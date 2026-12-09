@@ -1,0 +1,403 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==============================
+   BASE LAYER - Root Variables & Defaults
+   ============================== */
+@layer base {
+  :root {
+    --color-bg-primary: #ffffff;
+    --color-bg-secondary: #f8fafc;
+    --color-bg-card: #ffffff;
+    --color-text-primary: #0a0e2a;
+    --color-text-secondary: #475569;
+    --color-text-muted: #94a3b8;
+    --color-border: #e2e8f0;
+    --color-border-hover: #cbd5e1;
+    --glow-purple: rgba(10, 42, 94, 0.15);
+    --glow-orange: rgba(212, 160, 23, 0.15);
+    --grid-color: rgba(99, 102, 241, 0.04);
+    --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .dark {
+    --color-bg-primary: #050714;
+    --color-bg-secondary: #0a0e2a;
+    --color-bg-card: #0A2456;
+    --color-text-primary: #f1f5f9;
+    --color-text-secondary: #cbd5e1;
+    --color-text-muted: #64748b;
+    --color-border: #061A38;
+    --color-border-hover: #0A2A5E;
+    --glow-purple: rgba(10, 42, 94, 0.25);
+    --glow-orange: rgba(212, 160, 23, 0.25);
+    --grid-color: rgba(99, 102, 241, 0.08);
+  }
+
+  html {
+    direction: rtl;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  /* Selection */
+  ::selection {
+    background-color: rgba(10, 42, 94, 0.3);
+    color: #f1f5f9;
+  }
+
+  /* Focus Styles */
+  *:focus-visible {
+    outline: 2px solid #0A2A5E;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* ==============================
+   GRID BACKGROUND PATTERN
+   ============================== */
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bg-grid-pattern-sm {
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* ==============================
+   GLOW EFFECTS
+   ============================== */
+.glow-purple {
+  box-shadow: 0 0 20px var(--glow-purple), 0 0 60px var(--glow-purple);
+}
+
+.glow-orange {
+  box-shadow: 0 0 20px var(--glow-orange), 0 0 60px var(--glow-orange);
+}
+
+.glow-purple-sm {
+  box-shadow: 0 0 10px var(--glow-purple);
+}
+
+.glow-orange-sm {
+  box-shadow: 0 0 10px var(--glow-orange);
+}
+
+.text-glow-purple {
+  text-shadow: 0 0 20px var(--glow-purple);
+}
+
+.text-glow-orange {
+  text-shadow: 0 0 20px var(--glow-orange);
+}
+
+/* ==============================
+   GRADIENT TEXT
+   ============================== */
+.gradient-text-purple {
+  background: linear-gradient(135deg, #0A2A5E, #7A9ACF);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.gradient-text-orange {
+  background: linear-gradient(135deg, #D4A017, #F2C94C);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.gradient-text-brand {
+  background: linear-gradient(135deg, #0A2A5E, #D4A017);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ==============================
+   GRADIENT BACKGROUNDS
+   ============================== */
+.bg-gradient-navy {
+  background: linear-gradient(135deg, #050714, #0a0e2a, #0A2456);
+}
+
+.bg-gradient-purple {
+  background: linear-gradient(135deg, #001A35, #0A2A5E);
+}
+
+.bg-gradient-orange {
+  background: linear-gradient(135deg, #A67C00, #D4A017);
+}
+
+.bg-gradient-hero {
+  background: linear-gradient(135deg, #050714 0%, #0a0e2a 40%, #0A2456 70%, #061A38 100%);
+}
+
+/* ==============================
+   CARD STYLES
+   ============================== */
+@layer components {
+  .card-base {
+    @apply rounded-xl border transition-all duration-300;
+    background-color: var(--color-bg-card);
+    border-color: var(--color-border);
+  }
+
+  .card-base:hover {
+    border-color: var(--color-border-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  }
+
+  .dark .card-base:hover {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  }
+
+  .card-interactive {
+    @apply card-base cursor-pointer;
+  }
+
+  .card-interactive:hover {
+    @apply glow-purple-sm;
+  }
+
+  /* Button base styles */
+  .btn-primary {
+    @apply px-6 py-3 rounded-lg font-semibold text-white transition-all duration-200;
+    background: linear-gradient(135deg, #0A2A5E, #001A35);
+  }
+
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #08224A, #000F26);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(10, 42, 94, 0.4);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .btn-secondary {
+    @apply px-6 py-3 rounded-lg font-semibold transition-all duration-200 border;
+    color: #0A2A5E;
+    border-color: #0A2A5E;
+  }
+
+  .btn-secondary:hover {
+    background-color: rgba(10, 42, 94, 0.1);
+    transform: translateY(-1px);
+  }
+
+  .btn-ghost {
+    @apply px-4 py-2 rounded-lg font-medium transition-all duration-200;
+    color: var(--color-text-secondary);
+  }
+
+  .btn-ghost:hover {
+    background-color: rgba(10, 42, 94, 0.08);
+    color: #0A2A5E;
+  }
+
+  /* Input styles */
+  .input-base {
+    @apply w-full px-4 py-3 rounded-lg border transition-all duration-200 text-sm;
+    background-color: var(--color-bg-card);
+    border-color: var(--color-border);
+    color: var(--color-text-primary);
+  }
+
+  .input-base::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .input-base:focus {
+    @apply outline-none ring-2 ring-purple-accent/50;
+    border-color: #0A2A5E;
+  }
+
+  /* Badge styles */
+  .badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-purple {
+    @apply badge bg-purple-accent/10 text-purple-accent;
+  }
+
+  .badge-orange {
+    @apply badge bg-orange-primary/10 text-orange-primary;
+  }
+
+  .badge-green {
+    @apply badge bg-green-500/10 text-green-600;
+  }
+
+  .badge-red {
+    @apply badge bg-red-500/10 text-red-600;
+  }
+
+  .badge-gray {
+    @apply badge bg-gray-500/10 text-gray-600;
+  }
+}
+
+/* ==============================
+   CUSTOM SCROLLBAR
+   ============================== */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #0A2A5E;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #0A2A5E;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #061A38;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #0A2A5E;
+}
+
+/* Firefox scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #0A2A5E transparent;
+}
+
+.dark * {
+  scrollbar-color: #061A38 transparent;
+}
+
+/* ==============================
+   RTL ADJUSTMENTS
+   ============================== */
+[dir="rtl"] input[type="tel"],
+[dir="rtl"] input[type="number"] {
+  direction: ltr;
+  text-align: right;
+}
+
+[dir="rtl"] .ltr-text {
+  direction: ltr;
+  text-align: left;
+}
+
+[dir="rtl"] .breadcrumb-separator {
+  transform: scaleX(-1);
+}
+
+/* ==============================
+   MOBILE UTILITIES
+   ============================== */
+.safe-area-bottom {
+  padding-bottom: calc(var(--safe-area-bottom) + 4rem);
+}
+
+.mobile-nav-height {
+  height: calc(4rem + var(--safe-area-bottom));
+}
+
+@supports (padding: max(0px)) {
+  .safe-area-bottom {
+    padding-bottom: max(4rem, calc(var(--safe-area-bottom) + 4rem));
+  }
+}
+
+/* Hide scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ==============================
+   TRANSITION UTILITIES
+   ============================== */
+.transition-theme {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+/* ==============================
+   ANIMATION UTILITIES
+   ============================== */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--color-bg-secondary) 25%,
+    var(--color-border) 50%,
+    var(--color-bg-secondary) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* ==============================
+   PRINT STYLES
+   ============================== */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+    color: black;
+  }
+}
